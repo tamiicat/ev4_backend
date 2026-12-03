@@ -14,7 +14,7 @@ urlpatterns = [
     path('gestion/editar/<int:id>/', views.paquete_editar, name='editar'),        # formulario de edición
     path('gestion/eliminar/<int:id>/', views.paquete_eliminar, name='eliminar'),  # confirmación y borrado
 
-    # gestión de itinerarios (solo administradores) 
+    # gestión de itinerarios (solo administradores)
     path('gestion-itinerario/', views.gestion_itinerario, name='gestion_itinerario'),
     path('gestion-itinerario/nuevo/', views.itinerario_crear, name='itinerario_crear'),
     path('gestion-itinerario/editar/<int:id>/', views.itinerario_editar, name='itinerario_editar'),
@@ -34,4 +34,8 @@ urlpatterns = [
     path('gestion-vuelo/nuevo/', views.vuelo_crear, name='vuelo_crear'),
     path('gestion-vuelo/editar/<int:id>/', views.vuelo_editar, name='vuelo_editar'),
     path('gestion-vuelo/eliminar/<int:id>/', views.vuelo_eliminar, name='vuelo_eliminar'),
+
+    # API RESTful de la entidad principal (Paquete)
+    path('api/paquetes/', views.api_lista_paquetes, name='api_lista_paquetes'),
+    path('api/paquetes/<int:id>/', views.api_detalle_paquete, name='api_detalle_paquete'),
 ]

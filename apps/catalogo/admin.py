@@ -1,10 +1,17 @@
 from django.contrib import admin
-from .models import Hotel, Vuelo, Paquete, Itinerario, Resena
+from .models import CategoriaDestino, Hotel, Vuelo, Paquete, Itinerario, Resena
 
-# personalización del panel de administración
-admin.site.site_header = "Agencia de Viajes - Panel de Administración"   # barra superior
-admin.site.site_title = "Admin Viajes"                                   # título de la pestaña
-admin.site.index_title = "Gestión de Catálogo y Reservas"                # título de la portada
+# Personalización del panel de administración en español
+admin.site.site_header = "Nómade Agencia de Viajes - Panel de Administración"   # barra superior
+admin.site.site_title = "Nómade Admin"                                          # título de la pestaña
+admin.site.index_title = "Bienvenido al Sistema de Gestión Operativa de Nómade" # título de la portada
+
+@admin.register(CategoriaDestino)
+class CategoriaDestinoAdmin(admin.ModelAdmin):
+    list_display = ('id', 'nombre', 'slug')
+    search_fields = ('nombre', 'slug')
+    prepopulated_fields = {'slug': ('nombre',)}
+    list_per_page = 15
 
 @admin.register(Hotel)
 class HotelAdmin(admin.ModelAdmin):
@@ -23,17 +30,17 @@ class VueloAdmin(admin.ModelAdmin):
 
 @admin.register(Paquete)
 class PaqueteAdmin(admin.ModelAdmin):
-    list_display = ('id', 'nombre', 'categoria', 'precio_paquete', 'cupos_disponibles', 'fecha_inicio')
-    list_filter = ('categoria', 'fecha_inicio', 'fecha_fin')
+    list_display = ('id', 'nombre', 'categoria', 'precio_paquete', 'cupos_disponibles', 'estado', 'activo', 'fecha_inicio')
+    list_filter = ('categoria', 'estado', 'activo', 'fecha_inicio', 'fecha_fin')
     search_fields = ('id', 'nombre', 'descripcion')
-    list_editable = ('precio_paquete', 'cupos_disponibles')
+    list_editable = ('precio_paquete', 'cupos_disponibles', 'estado', 'activo')
 
     fieldsets = (
         ('Información Principal', {
-            'fields': ('nombre', 'categoria', 'descripcion')
+            'fields': ('nombre', 'slug', 'categoria', 'descripcion', 'imagen')
         }),
         ('Valores y Disponibilidad', {
-            'fields': ('precio_paquete', 'cupos_disponibles')
+            'fields': ('precio_paquete', 'cupos_disponibles', 'estado', 'activo')
         }),
         ('Vigencia del Viaje', {
             'fields': ('fecha_inicio', 'fecha_fin')
@@ -43,7 +50,7 @@ class PaqueteAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         }),
     )
-    # reemplaza el <select multiple> por un selector de dos columnas (disponibles / elegidos)
+    prepopulated_fields = {'slug': ('nombre',)}
     filter_horizontal = ('hoteles', 'vuelos')
     list_per_page = 15
 
