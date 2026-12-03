@@ -11,19 +11,26 @@ from .forms import PaqueteForm, ItinerarioForm, HotelForm, VueloForm
 from apps.pedidos.models import Reserva
 from apps.usuarios.models import Usuario
 
-from rest_framework.decorators import api_view
+# Importaciones de Django REST Framework y serializadores para exponer la API de Paquetes
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
-from django.shortcuts import get_object_or_404
 from .serializers import PaqueteSerializer
 
+# ENDPOINTS API RESTFUL - ENTIDAD PRINCIPAL (PAQUETE)
+
+# Endpoint para listar todos los paquetes (GET) o crear uno nuevo en formato JSON (POST)
 @api_view(['GET', 'POST'])
+# @permission_classes([IsAuthenticated])
 def api_lista_paquetes(request):
+    # Si la petición es GET, serializamos y devolvemos todos los paquetes registrados
     if request.method == 'GET':
         paquetes = Paquete.objects.all()
         serializer = PaqueteSerializer(paquetes, many=True)
         return Response(serializer.data)
 
+    # Si la petición es POST, validamos los datos recibidos y guardamos el nuevo paquete
     elif request.method == 'POST':
         serializer = PaqueteSerializer(data=request.data)
         if serializer.is_valid():
@@ -32,14 +39,19 @@ def api_lista_paquetes(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+# Endpoint para consultar (GET), actualizar (PUT/PATCH) o eliminar (DELETE) un paquete por su ID
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+# @permission_classes([IsAuthenticated])
 def api_detalle_paquete(request, id):
+    # Buscamos el paquete por ID; si no existe, devuelve automáticamente un error 404 en JSON
     paquete = get_object_or_404(Paquete, id=id)
 
+    # Devuelve el detalle del paquete solicitado
     if request.method == 'GET':
         serializer = PaqueteSerializer(paquete)
         return Response(serializer.data)
 
+    # Actualiza el paquete completo (PUT) o solo los campos enviados (PATCH)
     elif request.method in ['PUT', 'PATCH']:
         serializer = PaqueteSerializer(
             paquete,
@@ -51,25 +63,22 @@ def api_detalle_paquete(request, id):
             return Response(serializer.data)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
+    # Elimina el paquete de la base de datos y confirma con estado 204 sin contenido
     elif request.method == 'DELETE':
         paquete.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-# CONTROL DE ACCESO
-def es_administrador(request):
-    # el proyecto maneja DOS mecanismos de autenticación:
-    # a) sesión propia: al iniciar sesión, el login guarda en request.session
-    # b) autenticación estándar de Django (request.user): staff o superusuario.
 
+# CONTROL DE ACCESO (VISTAS WEB)
+def es_administrador(request):
     if request.session.get('usuario_rol') == 'administrador':
         return True
-    # getattr evita errores si por alguna razón el request no tiene atributo "user".
     user = getattr(request, 'user', None)
     return bool(user and user.is_authenticated and (user.is_staff or user.is_superuser))
 
 def admin_requerido(view_func):
     # decorador que protege una vista: solo deja pasar a administradores.
-    @wraps(view_func)  # conserva el nombre y la documentación de la vista original
+    @wraps(view_func)  
     def wrapper(request, *args, **kwargs):
         if not (request.session.get('usuario_id') or request.user.is_authenticated):
             messages.warning(request, "Debes iniciar sesión para acceder a esta página.")
@@ -83,7 +92,7 @@ def admin_requerido(view_func):
 
 # PARTE PÚBLICA: LISTADO Y DETALLE
 def paquete_lista(request):
-    # catálogo público: búsqueda por texto, filtro por continente, orden y paginación."""
+    # catálogo público: búsqueda por texto, filtro por continente, orden y paginación.
     query = request.GET.get('q', '').strip()
     categoria_slug = request.GET.get('categoria', '')
     orden = request.GET.get('orden', '-fecha_inicio')
@@ -101,9 +110,6 @@ def paquete_lista(request):
             Q(categoria__nombre__icontains=query)
         )
 
-    # lista blanca de órdenes permitidos: el valor recibido por URL se traduce a un
-    # campo real. Si llega algo no esperado, .get() usa '-fecha_inicio' por defecto,
-    # evitando ordenar por campos arbitrarios enviados por el usuario.
     ordenes_validos = {
         'precio_asc': 'precio_paquete',
         'precio_desc': '-precio_paquete',
@@ -281,7 +287,6 @@ def itinerario_eliminar(request, id):
 # RESEÑAS (usuarios con sesión que pagaron el paquete)
 @require_POST 
 def guardar_resena(request, id):
-    # Guarda (o actualiza) la reseña de un usuario sobre un paquete.
     # identificar al usuario a partir de la sesión.
     usuario_id = request.session.get('usuario_id')
     usuario = Usuario.objects.filter(pk=usuario_id).first() if usuario_id else None
@@ -312,7 +317,6 @@ def guardar_resena(request, id):
         messages.error(request, "Debes elegir una calificación y escribir un comentario.")
         return redirect('usuarios:perfil')
 
-    # update_or_create: si ya existe una reseña de este usuario para este paquete la actualiza; si no, la crea. Coincide con unique_together = ('usuario', 'paquete').
     Resena.objects.update_or_create(
         usuario=usuario,
         paquete=paquete,
@@ -333,7 +337,7 @@ def gestion_hotel(request):
             Q(nombre__icontains=query) |
             Q(ciudad__icontains=query) |
             Q(paquetes__nombre__icontains=query)
-        ).distinct()  # distinct(): buscar por paquetes hace un JOIN que puede repetir hoteles
+        ).distinct()  
 
     paginador = Paginator(hoteles.order_by('nombre'), 10)
     pagina = paginador.get_page(request.GET.get('page'))
