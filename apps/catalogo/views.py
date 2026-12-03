@@ -11,6 +11,50 @@ from .forms import PaqueteForm, ItinerarioForm, HotelForm, VueloForm
 from apps.pedidos.models import Reserva
 from apps.usuarios.models import Usuario
 
+from rest_framework.decorators import api_view
+from rest_framework.response import Response
+from rest_framework import status
+from django.shortcuts import get_object_or_404
+from .serializers import PaqueteSerializer
+
+@api_view(['GET', 'POST'])
+def api_lista_paquetes(request):
+    if request.method == 'GET':
+        paquetes = Paquete.objects.all()
+        serializer = PaqueteSerializer(paquetes, many=True)
+        return Response(serializer.data)
+
+    elif request.method == 'POST':
+        serializer = PaqueteSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+def api_detalle_paquete(request, id):
+    paquete = get_object_or_404(Paquete, id=id)
+
+    if request.method == 'GET':
+        serializer = PaqueteSerializer(paquete)
+        return Response(serializer.data)
+
+    elif request.method in ['PUT', 'PATCH']:
+        serializer = PaqueteSerializer(
+            paquete,
+            data=request.data,
+            partial=(request.method == 'PATCH')
+        )
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    elif request.method == 'DELETE':
+        paquete.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 # CONTROL DE ACCESO
 def es_administrador(request):
     # el proyecto maneja DOS mecanismos de autenticación:
